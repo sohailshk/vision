@@ -871,6 +871,20 @@ def test_pad(device, dt, pad, config):
 
 
 @pytest.mark.parametrize("device", cpu_and_cuda())
+@pytest.mark.parametrize("size", [(1, 1), (2, 3), (7, 8)])
+@pytest.mark.parametrize("pad", [[5], [10, 0], [0, 9, 4, 11], [12, 12, 12, 12]])
+def test_pad_symmetric_larger_than_image(device, size, pad):
+    # symmetric padding wider than the image repeats the mirrored image periodically (same as PIL / numpy)
+    h, w = size
+    tensor, pil_img = _create_data(h, w, device=device)
+
+    pad_tensor = F.pad(tensor, pad, padding_mode="symmetric")
+    pad_pil_img = F_pil.pad(pil_img, pad, padding_mode="symmetric")
+
+    _assert_equal_tensor_to_pil(pad_tensor, pad_pil_img, msg=f"{size}, {pad}")
+
+
+@pytest.mark.parametrize("device", cpu_and_cuda())
 @pytest.mark.parametrize("mode", [NEAREST, NEAREST_EXACT, BILINEAR, BICUBIC])
 def test_resized_crop(device, mode):
     # test values of F.resized_crop in several cases:

@@ -321,6 +321,13 @@ def _hsv2rgb(img: Tensor) -> Tensor:
     return torch.einsum("...ijk, ...xijk -> ...xjk", mask.to(dtype=img.dtype), a4)
 
 
+def _symmetric_indices(size: int, pad_before: int, pad_after: int, device: torch.device) -> Tensor:
+    # Source index for every output position along one axis. The input is mirrored (edge pixel repeated) around both
+    # of its borders, which makes the extension periodic with period 2 * size, so padding larger than the input works.
+    positions = torch.arange(-pad_before, size + pad_after, device=device) % (2 * size)
+    return torch.where(positions < size, positions, 2 * size - 1 - positions)
+
+
 def _pad_symmetric(img: Tensor, padding: list[int]) -> Tensor:
     # padding is left, right, top, bottom
 
@@ -333,15 +340,8 @@ def _pad_symmetric(img: Tensor, padding: list[int]) -> Tensor:
 
     in_sizes = img.size()
 
-    _x_indices = [i for i in range(in_sizes[-1])]  # [0, 1, 2, 3, ...]
-    left_indices = [i for i in range(padding[0] - 1, -1, -1)]  # e.g. [3, 2, 1, 0]
-    right_indices = [-(i + 1) for i in range(padding[1])]  # e.g. [-1, -2, -3]
-    x_indices = torch.tensor(left_indices + _x_indices + right_indices, device=img.device)
-
-    _y_indices = [i for i in range(in_sizes[-2])]
-    top_indices = [i for i in range(padding[2] - 1, -1, -1)]
-    bottom_indices = [-(i + 1) for i in range(padding[3])]
-    y_indices = torch.tensor(top_indices + _y_indices + bottom_indices, device=img.device)
+    x_indices = _symmetric_indices(in_sizes[-1], padding[0], padding[1], img.device)
+    y_indices = _symmetric_indices(in_sizes[-2], padding[2], padding[3], img.device)
 
     ndim = img.ndim
     if ndim == 3:
