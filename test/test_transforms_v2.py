@@ -4873,6 +4873,16 @@ class TestPad:
 
         assert_equal(actual, expected)
 
+    @pytest.mark.parametrize("padding", [[40], [3, 50], [60, 0, 5, 70]])
+    @pytest.mark.parametrize("fn", [F.pad, transform_cls_to_functional(transforms.Pad)])
+    def test_image_symmetric_padding_larger_than_image(self, padding, fn):
+        image = make_image(size=(7, 9), dtype=torch.uint8, device="cpu")
+
+        actual = fn(image, padding=padding, padding_mode="symmetric")
+        expected = F.to_image(F.pad(F.to_pil_image(image), padding=padding, padding_mode="symmetric"))
+
+        assert_equal(actual, expected)
+
     def _reference_pad_bounding_boxes(self, bounding_boxes, *, padding):
         if isinstance(padding, int):
             padding = [padding]
